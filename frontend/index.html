@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GI Crop Traceability System</title>
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@truffle/contract@4.5.0/dist/truffle-contract.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2ecc71;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --dark-color: #2c3e50;
+            --light-bg: #ecf0f1;
+            --white: #ffffff;
+            --shadow: 0 10px 30px rgba(0,0,0,0.1);
+            --border-radius: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--white);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            position: relative;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: var(--white);
+            padding: 40px 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="2" fill="rgba(255,255,255,0.1)"/></svg>') repeat;
+            animation: float 20s linear infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            100% { transform: translateY(-100px); }
+        }
+
+        .header h1 {
+            font-size: 2.8rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .header .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            position: relative;
+            z-index: 2;
+        }
+
+        .connection-panel {
+            background: var(--light-bg);
+            padding: 25px 30px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .status-indicator.connecting {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffeaa7;
+        }
+
+        .status-indicator.connected {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+
+        .status-indicator.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #dc3545;
+        }
+
+        .wallet-info {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            background: var(--white);
+            padding: 15px;
+            border-radius: var(--border-radius);
+            border: 2px solid #e9ecef;
+        }
+
+        .main-content {
+            padding: 40px 30px;
+        }
+
+        .form-section {
+            background: #f8f9fa;
+            margin: 25px 0;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            border: 1px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .form-section:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+
+        .section-header {
+            background: linear-gradient(135deg, var(--dark-color), #34495e);
+            color: var(--white);
+            padding: 20px 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .section-header:hover {
+            background: linear-gradient(135deg, #34495e, var(--dark-color));
+        }
+
+        .section-header i {
+            font-size: 1.5rem;
+        }
+
+        .section-header h3 {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .section-content {
+            padding: 30px 25px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: var(--dark-color);
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e9ecef;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: var(--white);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .form-group input:invalid {
+            border-color: var(--accent-color);
+        }
+
+        .form-group .required::after {
+            content: ' *';
+            color: var(--accent-color);
+        }
+
+        .submit-section {
+            text-align: center;
+            padding: 40px 0;
+            border-top: 2px solid #e9ecef;
+            margin-top: 30px;
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, var(--primary-color), #27ae60);
+            color: var(--white);
+            border: none;
+            padding: 18px 50px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(46, 204, 113, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .submit-btn:hover::before {
+            left: 100%;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(46, 204, 113, 0.4);
+        }
+
+        .submit-btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--white);
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 20px 25px;
+            border-radius: var(--border-radius);
+            color: var(--white);
+            font-weight: 600;
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: var(--primary-color);
+        }
+
+        .notification.error {
+            background: var(--accent-color);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 0;
+                border-radius: 0;
+                min-height: 100vh;
+            }
+            
+            .header h1 {
+                font-size: 2.2rem;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .main-content {
+                padding: 20px 15px;
+            }
+            
+            .connection-status {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 200px;
+            background-color: var(--dark-color);
+            color: var(--white);
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -100px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.8rem;
+        }
+
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-seedling"></i> GI Crop Traceability</h1>
+            <p class="subtitle">Blockchain-Powered Agricultural Supply Chain Management</p>
+        </div>
+
+        <div class="connection-panel">
+            <div class="connection-status">
+                <div id="connectionStatus" class="status-indicator connecting">
+                    <div class="loading-spinner"></div>
+                    <span>Initializing Web3 Connection...</span>
+                </div>
+                <div id="walletInfo" class="wallet-info" style="display: none;">
+                    <strong>Connected Account:</strong> <span id="accountAddress"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="progress-bar">
+                <div id="progressFill" class="progress-fill"></div>
+            </div>
+
+            <form id="traceabilityForm" style="display: none;">
+                <!-- Farmer Information Section -->
+                <div class="form-section" data-section="farmer">
+                    <div class="section-header">
+                        <i class="fas fa-user-tie"></i>
+                        <h3>Farmer Information</h3>
+                    </div>
+                    <div class="section-content">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="farmerId" class="required">Farmer ID</label>
+                                <input type="number" id="farmerId" name="farmerId" min="1" required
+                                       placeholder="Enter unique farmer identification number">
+                            </div>
+                            <div class="form-group">
+                                <label for="farmerName" class="required">Farmer Name</label>
+                                <input type="text" id="farmerName" name="name" required
+                                       placeholder="Enter farmer's full legal name">
+                            </div>
+                            <div class="form-group">
+                                <label for="region" class="required">Geographical Region</label>
+                                <select id="region" name="region" required>
+                                    <option value="">Select farming region</option>
+                                    <option value="Punjab">Punjab</option>
+                                    <option value="Haryana">Haryana</option>
+                                    <option value="Uttar Pradesh">Uttar Pradesh</option>
+                                    <option value="West Bengal">West Bengal</option>
+                                    <option value="Bihar">Bihar</option>
+                                    <option value="Maharashtra">Maharashtra</option>
+                                    <option value="Karnataka">Karnataka</option>
+                                    <option value="Tamil Nadu">Tamil Nadu</option>
+                                    <option value="Andhra Pradesh">Andhra Pradesh</option>
+                                    <option value="Rajasthan">Rajasthan</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="cropType" class="required">GI Crop Type</label>
+                                <select id="cropType" name="cropType" required>
+                                    <option value="">Select GI certified crop</option>
+                                    <option value="Basmati Rice">Basmati Rice</option>
+                                    <option value="Darjeeling Tea">Darjeeling Tea</option>
+                                    <option value="Alphonso Mango">Alphonso Mango</option>
+                                    <option value="Kesar Mango">Kesar Mango</option>
+                                    <option value="Kashmir Saffron">Kashmir Saffron</option>
+                                    <option value="Nagpur Orange">Nagpur Orange</option>
+                                    <option value="Mysore Silk">Mysore Silk</option>
+                                    <option value="Mahabaleshwar Strawberry">Mahabaleshwar Strawberry</option>
+                                    <option value="Coorg Green Cardamom">Coorg Green Cardamom</option>
+                                    <option value="Allahabad Surkha Guava">Allahabad Surkha Guava</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="latitude" class="required tooltip">Latitude
+                                    <span class="tooltiptext">GPS coordinate (e.g., 28.7041)</span>
+                                </label>
+                                <input type="text" id="latitude" name="latitude" required
+                                       pattern="^-?([1-8]?[0-9]\.{1}\d{1,6}|90\.{1}0{1,6})$"
+                                       placeholder="e.g., 28.7041">
+                            </div>
+                            <div class="form-group">
+                                <label for="longitude" class="required tooltip">Longitude
+                                    <span class="tooltiptext">GPS coordinate (e.g., 77.1025)</span>
+                                </label>
+                                <input type="text" id="longitude" name="longitude" required
+                                       pattern="^-?([1]?[0-7][0-9]\.{1}\d{1,6}|180\.{1}0{1,6})$"
+                                       placeholder="e.g., 77.1025">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Harvest Information Section -->
+                <div class="form-section" data-section="harvest">
+                    <div class="section-header">
+                        <i class="fas fa-tractor"></i>
+                        <h3>Harvest & Batch Information</h3>
+                    </div>
+                    <div class="section-content">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="batchId" class="required">Batch ID</label>
+                                <input type="number" id="batchId" name="batchId" min="1" required
+                                       placeholder="Enter unique batch identification number">
+                            </div>
+                            <div class="form-group">
+                                <label for="harvestDate" class="required">Harvest Date</label>
+                                <input type="date" id="harvestDate" name="harvestDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="quality" class="required">Quality Grade</label>
+                                <select id="quality" name="quality" required>
+                                    <option value="">Select quality grade</option>
+                                    <option value="Premium">Premium (Grade A+)</option>
+                                    <option value="Grade A">Grade A</option>
+                                    <option value="Grade B">Grade B</option>
+                                    <option value="Standard">Standard</option>
+                                    <option value="Export Quality">Export Quality</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Laboratory Testing Section -->
+                <div class="form-section" data-section="lab">
+                    <div class="section-header">
+                        <i class="fas fa-flask"></i>
+                        <h3>Laboratory Testing Results</h3>
+                    </div>
+                    <div class="section-content">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="parameter1" class="required">Test Parameter 1</label>
+                                <select id="parameter1" name="parameter1" required>
+                                    <option value="">Select test parameter</option>
+                                    <option value="Moisture Content">Moisture Content</option>
+                                    <option value="Protein Content">Protein Content</option>
+                                    <option value="Fat Content">Fat Content</option>
+                                    <option value="Carbohydrate Content">Carbohydrate Content</option>
+                                    <option value="Fiber Content">Fiber Content</option>
+                                    <option value="Ash Content">Ash Content</option>
+                                    <option value="pH Level">pH Level</option>
+                                    <option value="Heavy Metals">Heavy Metals</option>
+                                    <option value="Pesticide Residue">Pesticide Residue</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="value1" class="required">Value 1</label>
+                                <input type="text" id="value1" name="value1" required
+                                       placeholder="e.g., 12.5% or 8.2 mg/kg">
+                            </div>
+                            <div class="form-group">
+                                <label for="parameter2" class="required">Test Parameter 2</label>
+                                <select id="parameter2" name="parameter2" required>
+                                    <option value="">Select test parameter</option>
+                                    <option value="Moisture Content">Moisture Content</option>
+                                    <option value="Protein Content">Protein Content</option>
+                                    <option value="Fat Content">Fat Content</option>
+                                    <option value="Carbohydrate Content">Carbohydrate Content</option>
+                                    <option value="Fiber Content">Fiber Content</option>
+                                    <option value="Ash Content">Ash Content</option>
+                                    <option value="pH Level">pH Level</option>
+                                    <option value="Heavy Metals">Heavy Metals</option>
+                                    <option value="Pesticide Residue">Pesticide Residue</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="value2" class="required">Value 2</label>
+                                <input type="text" id="value2" name="value2" required
+                                       placeholder="e.g., 6.8% or 2.1 mg/kg">
+                            </div>
+                            <div class="form-group">
+                                <label for="reportHash" class="required tooltip">IPFS Report Hash
+                                    <span class="tooltiptext">Hash of lab report stored on IPFS</span>
+                                </label>
+                                <input type="text" id="reportHash" name="reportHash" required
+                                       placeholder="QmX123... (IPFS hash)">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Certification Section -->
+                <div class="form-section" data-section="certificate">
+                    <div class="section-header">
+                        <i class="fas fa-certificate"></i>
+                        <h3>GI Certification Details</h3>
+                    </div>
+                    <div class="section-content">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="certificateId" class="required">Certificate ID</label>
+                                <input type="number" id="certificateId" name="certificateId" min="1" required
+                                       placeholder="Enter GI certificate number">
+                            </div>
+                            <div class="form-group">
+                                <label for="certifiedBy" class="required">Certifying Authority</label>
+                                <select id="certifiedBy" name="certifiedBy" required>
+                                    <option value="">Select certifying body</option>
+                                    <option value="GI Registry India">GI Registry India</option>
+                                    <option value="Agricultural Marketing Department">Agricultural Marketing Department</option>
+                                    <option value="State Agriculture Department">State Agriculture Department</option>
+                                    <option value="Bureau of Indian Standards">Bureau of Indian Standards</option>
+                                    <option value="Export Inspection Council">Export Inspection Council</option>
+                                    <option value="Food Safety and Standards Authority">Food Safety and Standards Authority</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="issueDate" class="required">Certificate Issue Date</label>
+                                <input type="date" id="issueDate" name="issueDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="complianceStatus" class="required">Compliance Status</label>
+                                <select id="complianceStatus" name="complianceStatus" required>
+                                    <option value="">Select compliance status</option>
+                                    <option value="Fully Compliant">Fully Compliant</option>
+                                    <option value="Conditionally Compliant">Conditionally Compliant</option>
+                                    <option value="Under Review">Under Review</option>
+                                    <option value="Pending Verification">Pending Verification</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Traceability Section -->
+                <div class="form-section" data-section="trace">
+                    <div class="section-header">
+                        <i class="fas fa-route"></i>
+                        <h3>Supply Chain Traceability</h3>
+                    </div>
+                    <div class="section-content">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="processDate" class="required">Processing/Packaging Date</label>
+                                <input type="date" id="processDate" name="date" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="location" class="required">Processing Location</label>
+                                <input type="text" id="location" name="location" required
+                                       placeholder="Enter processing facility location">
+                            </div>
+                            <div class="form-group">
+                                <label for="qrHash" class="required">QR Code Hash</label>
+                                <input type="text" id="qrHash" name="qrHash" required
+                                       placeholder="Generated QR code hash">
+                            </div>
+                            <div class="form-group">
+                                <label for="traceUrl" class="required">Public Traceability URL</label>
+                                <input type="url" id="traceUrl" name="traceUrl" required
+                                       placeholder="https://trace.example.com/batch/...">
+                            </div>
+                            <div class="form-group">
+                                <label for="txHash" class="required tooltip">Blockchain Transaction Hash
+                                    <span class="tooltiptext">Will be auto-generated after submission</span>
+                                </label>
+                                <input type="text" id="txHash" name="txHash" required
+                                       placeholder="0x... (will be generated)" readonly>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="submit-section">
+                    <button type="submit" class="submit-btn" id="submitBtn">
+                        <i class="fas fa-blockchain"></i>
+                        Submit to Blockchain
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <script src="traceability.js"></script>
+</body>
+</html>

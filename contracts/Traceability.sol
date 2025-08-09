@@ -2,15 +2,12 @@
 pragma solidity ^0.8.20;
 
 contract Traceability {
-    uint256 public farmerCount = 0;
-    uint256 public batchCount = 0;
-
     struct Farmer {
         uint256 id;
         address wallet;
         string name;
         string region;
-        string crop;
+        string cropType;
         string latitude;
         string longitude;
     }
@@ -18,75 +15,119 @@ contract Traceability {
     struct Batch {
         uint256 batchId;
         uint256 farmerId;
+        string cropType;
         string harvestDate;
         string quality;
         string status;
-        address currentOwner;
+    }
+
+    struct LabResult {
+        uint256 batchId;
+        string parameter1;
+        string value1;
+        string parameter2;
+        string value2;
+        string reportHash;
+    }
+
+    struct Certificate {
+        uint256 certificateId;
+        uint256 batchId;
+        string certifiedBy;
+        string issueDate;
+        string complianceStatus;
+    }
+
+    struct TraceabilityData {
+        uint256 batchId;
+        string date;
+        string location;
+        string qrHash;
+        string traceUrl;
+        string txHash;
     }
 
     mapping(uint256 => Farmer) public farmers;
     mapping(uint256 => Batch) public batches;
+    mapping(uint256 => LabResult) public labResults;
+    mapping(uint256 => Certificate) public certificates;
+    mapping(uint256 => TraceabilityData) public traceability;
 
-    event FarmerRegistered(uint256 farmerId, string name);
-    event HarvestLogged(uint256 batchId, uint256 farmerId);
-    event OwnershipTransferred(uint256 batchId, address newOwner);
+    event CropInitialized(uint256 indexed batchId);
 
-    function registerFarmer(
-        string memory _name,
-        string memory _region,
-        string memory _crop,
-        string memory _latitude,
-        string memory _longitude
+    function initializeCropData(
+        uint256 farmerId,
+        string memory name,
+        string memory region,
+        string memory cropType,
+        string memory latitude,
+        string memory longitude,
+        uint256 batchId,
+        string memory harvestDate,
+        string memory quality,
+        string memory parameter1,
+        string memory value1,
+        string memory parameter2,
+        string memory value2,
+        string memory reportHash,
+        uint256 certificateId,
+        string memory certifiedBy,
+        string memory issueDate,
+        string memory complianceStatus,
+        string memory date,
+        string memory location,
+        string memory qrHash,
+        string memory traceUrl,
+        string memory txHash
     ) public {
-        farmerCount++;
-        farmers[farmerCount] = Farmer(
-            farmerCount,
-            msg.sender,
-            _name,
-            _region,
-            _crop,
-            _latitude,
-            _longitude
-        );
-        emit FarmerRegistered(farmerCount, _name);
-    }
+        require(bytes(name).length > 0, "Name cannot be empty");
+        require(batchId > 0, "Invalid batch ID");
+        
+        farmers[farmerId] = Farmer({
+            id: farmerId,
+            wallet: msg.sender,
+            name: name,
+            region: region,
+            cropType: cropType,
+            latitude: latitude,
+            longitude: longitude
+        });
 
-    function logHarvest(
-        uint256 _farmerId,
-        string memory _harvestDate,
-        string memory _quality
-    ) public {
-        require(farmers[_farmerId].wallet == msg.sender, "Not the registered farmer");
-        batchCount++;
-        batches[batchCount] = Batch(
-            batchCount,
-            _farmerId,
-            _harvestDate,
-            _quality,
-            "Harvested",
-            msg.sender
-        );
-        emit HarvestLogged(batchCount, _farmerId);
-    }
+        batches[batchId] = Batch({
+            batchId: batchId,
+            farmerId: farmerId,
+            cropType: cropType,
+            harvestDate: harvestDate,
+            quality: quality,
+            status: "Harvested"
+        });
 
-    function transferBatch(uint256 _batchId, address _newOwner) public {
-        require(batches[_batchId].currentOwner == msg.sender, "Not the batch owner");
-        batches[_batchId].currentOwner = _newOwner;
-        batches[_batchId].status = "Transferred";
-        emit OwnershipTransferred(_batchId, _newOwner);
-    }
+        labResults[batchId] = LabResult({
+            batchId: batchId,
+            parameter1: parameter1,
+            value1: value1,
+            parameter2: parameter2,
+            value2: value2,
+            reportHash: reportHash
+        });
 
-    function getFarmer(uint256 _farmerId) public view returns (
-        string memory, string memory, string memory, string memory, string memory
-    ) {
-        Farmer memory f = farmers[_farmerId];
-        return (f.name, f.region, f.crop, f.latitude, f.longitude);
-    }
+        certificates[batchId] = Certificate({
+            certificateId: certificateId,
+            batchId: batchId,
+            certifiedBy: certifiedBy,
+            issueDate: issueDate,
+            complianceStatus: complianceStatus
+        });
 
-    function getBatch(uint256 _batchId) public view returns (
-        uint256, uint256, string memory, string memory, string memory, address
-    ) {
-        Batch memory b = batches[_batchId];
-        return (b.batchId, b.farmerId, b.harvestDate, b.quality, b.status, b.currentOwner);
+        traceability[batchId] = TraceabilityData({
+            batchId: batchId,
+            date: date,
+            location: location,
+            qrHash: qrHash,
+            traceUrl: traceUrl,
+            txHash: txHash
+        });
+
+        emit CropInitialized(batchId);
     }
 }
